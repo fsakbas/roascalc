@@ -1,0 +1,27 @@
+{
+  "name": "roascalc",
+  "version": "0.1.0",
+  "description": "High-performance JavaScript library for ROAS calculation, Google Ads Quality Score auction modeling, and marketing performance benchmarks.",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "scripts": {
+    "test": "node test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fsakbas/roascalc.git"
+  },
+  "homepage": "https://212medya.com.tr/araclar/reklam-butcesi-roas-hesaplayici/",
+  "keywords": [
+    "roas",
+    "google-ads",
+    "meta-ads",
+    "performance-marketing",
+    "quality-score",
+    "ad-rank",
+    "cpc",
+    "poas"
+  ],
+  "author": "Fatih Sakbaş / 212 Medya <contact@212medya.com.tr> (https://212medya.com.tr)",
+  "license": "MIT"
+}

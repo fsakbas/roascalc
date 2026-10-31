@@ -1,0 +1,16 @@
+# Go
+*.out
+*.test
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+python/build/
+python/dist/
+
+# Node
+node_modules/
+
+# OS
+.DS_Store

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roascalc"
+version = "0.1.0"
+description = "High-performance Python library for ROAS calculation, Google Ads Quality Score auction modeling, and marketing performance benchmarks."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [
+  { name = "Fatih Sakbaş / 212 Medya", email = "contact@212medya.com.tr" }
+]
+keywords = ["roas", "google-ads", "meta-ads", "cpc", "quality-score", "ad-rank", "performance-marketing", "poas"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
+
+[project.urls]
+"Homepage" = "https://212medya.com.tr/araclar/reklam-butcesi-roas-hesaplayici/"
+"Documentation" = "https://github.com/fsakbas/roascalc"
+"Repository" = "https://github.com/fsakbas/roascalc.git"
+"Google Ads Agency" = "https://212medya.com.tr/hizmetler/google-reklam-ajansi/"
+"SEO Agency" = "https://212medya.com.tr/hizmetler/seo-ajansi/"
