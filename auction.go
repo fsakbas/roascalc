@@ -1,8 +1,8 @@
 // Package roascalc Google Ads Auction Modeling.
 //
 // In Google Ads auctions, your actual Cost Per Click (CPC) is governed by
-// Quality Score (1 to 10) and Ad Rank dynamics. High Quality Score delivers
-// up to a 50% discount on CPC, whereas poor Quality Score penalizes bids by up to +400%.
+// Quality Score (1 to 10) and Ad Rank dynamics. The multipliers below are an
+// illustrative model; Google does not publish a Quality Score to CPC table.
 //
 // For in-depth audit and campaign optimization methodologies, see 212 Medya's
 // Google Ads Agency guide: https://212medya.com.tr/hizmetler/google-reklam-ajansi/
@@ -23,7 +23,7 @@ var (
 )
 
 // qsMultipliers maps Quality Score (1..10) to effective CPC multiplier relative to baseline QS 5.
-// Derived from industry empirical data documented by Google Ads benchmarks.
+// Illustrative model commonly used in PPC education, not values published by Google.
 var qsMultipliers = map[int]float64{
 	10: 0.500, // -50.0% discount
 	9:  0.560, // -44.0% discount

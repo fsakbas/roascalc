@@ -1,11 +1,13 @@
-// Package roascalc Turkish Digital Advertising Sector Benchmarks (2026).
+// Package roascalc Turkish Google Ads CPC benchmarks by sector.
 //
-// Provides empirical Cost Per Click (Google Ads CPC), Cost Per Lead (Meta Ads CPL),
-// Conversion Rates, Target ROAS, and recommended monthly advertising budgets
-// across 20 verified Turkish industry verticals.
+// Data: Türkiye Google Ads TBM Endeksi 2026-12 (212 Medya, CC BY 4.0),
+// https://212medya.com.tr/google-ads-tbm-endeksi/
 //
-// Sourced from empirical campaign data published by 212 Medya:
-// https://212medya.com.tr
+// Method: Google Ads Keyword Planner historical metrics for Turkey (geo 2792),
+// Turkish (1037), Google Search. Each sector is a fixed basket of 8 commercial
+// keywords. AvgCPCTRY is the search-volume-weighted average CPC reported by
+// Keyword Planner; MedianCPCTRY is the median across the basket. Values are TRY,
+// excluding VAT. Keyword Planner figures are estimates, not auction results.
 package roascalc
 
 import (
@@ -14,228 +16,53 @@ import (
 	"strings"
 )
 
+// BenchmarkPeriod is the index month the embedded benchmarks come from.
+const BenchmarkPeriod = "2026-12"
+
+// BenchmarkSource is the canonical page of the embedded dataset.
+const BenchmarkSource = "https://212medya.com.tr/google-ads-tbm-endeksi/"
+
 var (
 	// ErrSectorNotFound indicates the requested sector identifier does not exist.
 	ErrSectorNotFound = errors.New("roascalc: sector benchmark not found")
 )
 
-// SectorBenchmark encapsulates commercial advertising performance averages for an industry.
+// SectorBenchmark holds Keyword Planner CPC metrics for one sector basket.
 type SectorBenchmark struct {
-	ID                   string  `json:"id"`
-	Name                 string  `json:"name"`
-	GoogleAdsAvgCPCTRY   float64 `json:"google_ads_avg_cpc_try"`
-	MetaAdsAvgCPLTRY     float64 `json:"meta_ads_avg_cpl_try"`
-	AvgConversionRatePct float64 `json:"avg_conversion_rate_pct"`
-	TargetROAS           float64 `json:"target_roas"`
-	RecommendedMinBudget float64 `json:"recommended_min_budget_try"`
-	ServiceURL           string  `json:"service_url"`
+	ID                  string  `json:"id"`
+	Name                string  `json:"name"`
+	AvgCPCTRY           float64 `json:"avg_cpc_try"`
+	MedianCPCTRY        float64 `json:"median_cpc_try"`
+	TopOfPageBidLowTRY  float64 `json:"top_of_page_bid_low_try"`
+	TopOfPageBidHighTRY float64 `json:"top_of_page_bid_high_try"`
+	MonthlySearches     int     `json:"monthly_searches"`
+	YoYSearchChangePct  float64 `json:"yoy_search_change_pct"`
 }
 
-// benchmarks stores the canonical 20 Turkish industry vertical dataset.
 var benchmarks = []SectorBenchmark{
-	{
-		ID:                   "saglik-turizmi-sac-estetik",
-		Name:                 "Sağlık Turizmi (Saç Ekimi & Estetik — UK/DE/GCC)",
-		GoogleAdsAvgCPCTRY:   185.0,
-		MetaAdsAvgCPLTRY:     640.0,
-		AvgConversionRatePct: 6.2,
-		TargetROAS:           7.5,
-		RecommendedMinBudget: 75000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/saglik-turizmi-reklam-ajansi/",
-	},
-	{
-		ID:                   "saglik-turizmi-dis-implant",
-		Name:                 "Diş Polikliniği & İmplant Sağlık Turizmi (Avrupa)",
-		GoogleAdsAvgCPCTRY:   165.0,
-		MetaAdsAvgCPLTRY:     580.0,
-		AvgConversionRatePct: 6.8,
-		TargetROAS:           8.0,
-		RecommendedMinBudget: 65000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/saglik-turizmi-reklam-ajansi/",
-	},
-	{
-		ID:                   "e-ticaret-moda-tekstil",
-		Name:                 "E-Ticaret Moda & Tekstil (PMax + Meta Advantage+)",
-		GoogleAdsAvgCPCTRY:   16.5,
-		MetaAdsAvgCPLTRY:     135.0,
-		AvgConversionRatePct: 3.6,
-		TargetROAS:           7.2,
-		RecommendedMinBudget: 45000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/eticaret-danismanligi/",
-	},
-	{
-		ID:                   "e-ticaret-elektronik-aksesuar",
-		Name:                 "E-Ticaret Elektronik, Telefon Aksesuarı & Beyaz Eşya",
-		GoogleAdsAvgCPCTRY:   22.0,
-		MetaAdsAvgCPLTRY:     160.0,
-		AvgConversionRatePct: 3.1,
-		TargetROAS:           6.4,
-		RecommendedMinBudget: 50000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/eticaret-danismanligi/",
-	},
-	{
-		ID:                   "e-ticaret-ev-mobilya",
-		Name:                 "E-Ticaret Ev, Bahçe, Mobilya & Dekorasyon",
-		GoogleAdsAvgCPCTRY:   26.5,
-		MetaAdsAvgCPLTRY:     180.0,
-		AvgConversionRatePct: 2.8,
-		TargetROAS:           6.0,
-		RecommendedMinBudget: 45000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/eticaret-danismanligi/",
-	},
-	{
-		ID:                   "b2b-makine-sanayi-ihracat",
-		Name:                 "B2B Makine İmalatı, CNC & Endüstriyel Sanayi İhracatı",
-		GoogleAdsAvgCPCTRY:   98.0,
-		MetaAdsAvgCPLTRY:     520.0,
-		AvgConversionRatePct: 4.6,
-		TargetROAS:           9.5,
-		RecommendedMinBudget: 60000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/yurtdisina-reklam-verme/",
-	},
-	{
-		ID:                   "b2b-savunma-havacilik",
-		Name:                 "Savunma Sanayii, Havacılık & Hassas Talaşlı İmalat Tedarik",
-		GoogleAdsAvgCPCTRY:   115.0,
-		MetaAdsAvgCPLTRY:     610.0,
-		AvgConversionRatePct: 4.2,
-		TargetROAS:           10.0,
-		RecommendedMinBudget: 70000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/yurtdisina-reklam-verme/",
-	},
-	{
-		ID:                   "b2b-kimya-plastik-ambalaj",
-		Name:                 "Kimya, Plastik Hammadde & Ambalaj Sanayi",
-		GoogleAdsAvgCPCTRY:   85.0,
-		MetaAdsAvgCPLTRY:     440.0,
-		AvgConversionRatePct: 5.1,
-		TargetROAS:           8.8,
-		RecommendedMinBudget: 50000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/yurtdisina-reklam-verme/",
-	},
-	{
-		ID:                   "doktor-ozel-muayenehane",
-		Name:                 "Doktor Muayenehanesi (KBB, Kadın Doğum, Ortopedi, Göz)",
-		GoogleAdsAvgCPCTRY:   68.0,
-		MetaAdsAvgCPLTRY:     280.0,
-		AvgConversionRatePct: 8.5,
-		TargetROAS:           6.5,
-		RecommendedMinBudget: 35000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/doktor-klinik-web-sitesi-yazilimi/",
-	},
-	{
-		ID:                   "dis-poliklinigi-yurtici",
-		Name:                 "Ağız ve Diş Sağlığı Polikliniği (Yurt İçi Hasta Kabulü)",
-		GoogleAdsAvgCPCTRY:   58.0,
-		MetaAdsAvgCPLTRY:     240.0,
-		AvgConversionRatePct: 9.0,
-		TargetROAS:           7.0,
-		RecommendedMinBudget: 30000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/doktor-klinik-web-sitesi-yazilimi/",
-	},
-	{
-		ID:                   "ozel-hastane-cerrahi-tip",
-		Name:                 "Özel Hastane, Tıp Merkezi & Acil Cerrahi",
-		GoogleAdsAvgCPCTRY:   78.0,
-		MetaAdsAvgCPLTRY:     340.0,
-		AvgConversionRatePct: 8.0,
-		TargetROAS:           6.8,
-		RecommendedMinBudget: 50000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/doktor-klinik-web-sitesi-yazilimi/",
-	},
-	{
-		ID:                   "hukuk-avukat-ceza-ticaret",
-		Name:                 "Avukat, Hukuk Bürosu (Ceza, Ticaret, İş Hukuku)",
-		GoogleAdsAvgCPCTRY:   74.0,
-		MetaAdsAvgCPLTRY:     320.0,
-		AvgConversionRatePct: 7.4,
-		TargetROAS:           6.0,
-		RecommendedMinBudget: 30000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/avukat-hukuk-burosu-web-sitesi-yazilimi/",
-	},
-	{
-		ID:                   "mali-musavirlik-kurumsal-danismanlik",
-		Name:                 "Kurumsal Mali Müşavirlik, Bağımsız Denetim & Danışmanlık",
-		GoogleAdsAvgCPCTRY:   62.0,
-		MetaAdsAvgCPLTRY:     290.0,
-		AvgConversionRatePct: 7.0,
-		TargetROAS:           6.5,
-		RecommendedMinBudget: 25000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/avukat-hukuk-burosu-web-sitesi-yazilimi/",
-	},
-	{
-		ID:                   "emlak-konut-projesi-insaat",
-		Name:                 "Gayrimenkul Projeleri, Lüks Konut & İnşaat Pazarlaması",
-		GoogleAdsAvgCPCTRY:   58.0,
-		MetaAdsAvgCPLTRY:     330.0,
-		AvgConversionRatePct: 5.2,
-		TargetROAS:           8.6,
-		RecommendedMinBudget: 50000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/emlak-web-sitesi-crm-yazilimi/",
-	},
-	{
-		ID:                   "emlak-ofisi-ticari-gayrimenkul",
-		Name:                 "Emlak Ofisi, Arsa & Ticari Gayrimenkul Kiralama/Satış",
-		GoogleAdsAvgCPCTRY:   48.0,
-		MetaAdsAvgCPLTRY:     270.0,
-		AvgConversionRatePct: 5.8,
-		TargetROAS:           7.8,
-		RecommendedMinBudget: 35000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/emlak-web-sitesi-crm-yazilimi/",
-	},
-	{
-		ID:                   "oto-servis-periyodik-bakim",
-		Name:                 "Oto Servis, Özel Servis & Motor Periyodik Bakım",
-		GoogleAdsAvgCPCTRY:   38.0,
-		MetaAdsAvgCPLTRY:     190.0,
-		AvgConversionRatePct: 11.2,
-		TargetROAS:           7.2,
-		RecommendedMinBudget: 30000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/oto-servis-ekspertiz-yikama-yazilimi/",
-	},
-	{
-		ID:                   "oto-ekspertiz-ppf-kaplama",
-		Name:                 "Oto Ekspertiz, PPF Şeffaf Folyo Kaplama & Seramik",
-		GoogleAdsAvgCPCTRY:   44.0,
-		MetaAdsAvgCPLTRY:     210.0,
-		AvgConversionRatePct: 10.8,
-		TargetROAS:           7.5,
-		RecommendedMinBudget: 28000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/oto-servis-ekspertiz-yikama-yazilimi/",
-	},
-	{
-		ID:                   "psikolog-diyetisyen-terapi",
-		Name:                 "Psikolog, Terapi Merkezi, Psikiyatri & Diyetisyen Kliniği",
-		GoogleAdsAvgCPCTRY:   46.0,
-		MetaAdsAvgCPLTRY:     215.0,
-		AvgConversionRatePct: 9.1,
-		TargetROAS:           5.8,
-		RecommendedMinBudget: 25000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/psikolog-web-sitesi-yazilimi/",
-	},
-	{
-		ID:                   "guzellik-merkezi-lazer-kuafor",
-		Name:                 "Güzellik Merkezi, Lazer Epilasyon, Estetik Salonu & Kuaför",
-		GoogleAdsAvgCPCTRY:   32.0,
-		MetaAdsAvgCPLTRY:     160.0,
-		AvgConversionRatePct: 10.4,
-		TargetROAS:           6.2,
-		RecommendedMinBudget: 25000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/kuafor-guzellik-salonu-web-sitesi-yazilimi/",
-	},
-	{
-		ID:                   "saas-b2b-yazilim-mobil-app",
-		Name:                 "SaaS, B2B Bulut Yazılım & Mobil Uygulama (iOS / Android)",
-		GoogleAdsAvgCPCTRY:   82.0,
-		MetaAdsAvgCPLTRY:     270.0,
-		AvgConversionRatePct: 5.9,
-		TargetROAS:           6.9,
-		RecommendedMinBudget: 50000.0,
-		ServiceURL:           "https://212medya.com.tr/hizmetler/mobil-uygulama-gelistirme/",
-	},
+	{ID: "egitim-kurs", Name: "Eğitim ve Kurslar", AvgCPCTRY: 344.32, MedianCPCTRY: 84.4, TopOfPageBidLowTRY: 49.06, TopOfPageBidHighTRY: 488.46, MonthlySearches: 65660, YoYSearchChangePct: 18.6},
+	{ID: "dijital-ajans", Name: "Dijital Pazarlama Hizmetleri", AvgCPCTRY: 256.75, MedianCPCTRY: 327.84, TopOfPageBidLowTRY: 72.13, TopOfPageBidHighTRY: 952.25, MonthlySearches: 46380, YoYSearchChangePct: -19},
+	{ID: "nakliyat", Name: "Nakliyat ve Lojistik", AvgCPCTRY: 218.64, MedianCPCTRY: 175.15, TopOfPageBidLowTRY: 61.44, TopOfPageBidHighTRY: 262.62, MonthlySearches: 167920, YoYSearchChangePct: 4},
+	{ID: "yazilim-b2b", Name: "B2B Yazılım ve SaaS", AvgCPCTRY: 156.81, MedianCPCTRY: 268.36, TopOfPageBidLowTRY: 27.8, TopOfPageBidHighTRY: 218.45, MonthlySearches: 87330, YoYSearchChangePct: -20.1},
+	{ID: "temizlik-ev-hizmetleri", Name: "Temizlik ve Ev Hizmetleri", AvgCPCTRY: 104.61, MedianCPCTRY: 106.91, TopOfPageBidLowTRY: 30.63, TopOfPageBidHighTRY: 118.9, MonthlySearches: 268500, YoYSearchChangePct: 2.3},
+	{ID: "estetik-sac-ekimi", Name: "Estetik, Saç Ekimi ve Medikal Güzellik", AvgCPCTRY: 83.85, MedianCPCTRY: 77.62, TopOfPageBidLowTRY: 18.63, TopOfPageBidHighTRY: 104.65, MonthlySearches: 143600, YoYSearchChangePct: -10.7},
+	{ID: "isg-belgelendirme", Name: "İSG (OSGB) ve Belgelendirme", AvgCPCTRY: 70, MedianCPCTRY: 85.35, TopOfPageBidLowTRY: 19.07, TopOfPageBidHighTRY: 83.57, MonthlySearches: 35680, YoYSearchChangePct: -19.8},
+	{ID: "oto-servis", Name: "Oto Servis ve Bakım", AvgCPCTRY: 68.22, MedianCPCTRY: 36.76, TopOfPageBidLowTRY: 30.56, TopOfPageBidHighTRY: 129.43, MonthlySearches: 116480, YoYSearchChangePct: 11.5},
+	{ID: "psikolog-diyetisyen", Name: "Psikolog ve Diyetisyen", AvgCPCTRY: 66.24, MedianCPCTRY: 66.79, TopOfPageBidLowTRY: 19.31, TopOfPageBidHighTRY: 78.59, MonthlySearches: 124900, YoYSearchChangePct: -12.6},
+	{ID: "sigorta-finans", Name: "Sigorta ve Finans", AvgCPCTRY: 61.12, MedianCPCTRY: 74.81, TopOfPageBidLowTRY: 19.41, TopOfPageBidHighTRY: 57.31, MonthlySearches: 646100, YoYSearchChangePct: -25.3},
+	{ID: "dis-klinigi", Name: "Diş Klinikleri", AvgCPCTRY: 43.33, MedianCPCTRY: 41.66, TopOfPageBidLowTRY: 15.76, TopOfPageBidHighTRY: 90.43, MonthlySearches: 177800, YoYSearchChangePct: 0.6},
+	{ID: "yangin-guvenlik", Name: "Yangın ve Güvenlik Ekipmanları", AvgCPCTRY: 39.4, MedianCPCTRY: 50.47, TopOfPageBidLowTRY: 10.03, TopOfPageBidHighTRY: 80.25, MonthlySearches: 87800, YoYSearchChangePct: -21.4},
+	{ID: "organizasyon", Name: "Düğün ve Organizasyon", AvgCPCTRY: 28.25, MedianCPCTRY: 27.88, TopOfPageBidLowTRY: 9.76, TopOfPageBidHighTRY: 44.65, MonthlySearches: 114800, YoYSearchChangePct: -10},
+	{ID: "turizm-otel", Name: "Turizm ve Konaklama", AvgCPCTRY: 24.37, MedianCPCTRY: 21.51, TopOfPageBidLowTRY: 8.39, TopOfPageBidHighTRY: 28.93, MonthlySearches: 809200, YoYSearchChangePct: 1},
+	{ID: "spor-salonu", Name: "Spor Salonu ve Pilates", AvgCPCTRY: 22.95, MedianCPCTRY: 23.11, TopOfPageBidLowTRY: 13.08, TopOfPageBidHighTRY: 57.45, MonthlySearches: 440800, YoYSearchChangePct: 5.3},
+	{ID: "kuafor-guzellik", Name: "Kuaför ve Güzellik Salonları", AvgCPCTRY: 21.92, MedianCPCTRY: 24.2, TopOfPageBidLowTRY: 11.06, TopOfPageBidHighTRY: 47.13, MonthlySearches: 436600, YoYSearchChangePct: 6.5},
+	{ID: "veteriner-pet", Name: "Veteriner ve Evcil Hayvan", AvgCPCTRY: 19.2, MedianCPCTRY: 22.88, TopOfPageBidLowTRY: 7.46, TopOfPageBidHighTRY: 26.9, MonthlySearches: 523700, YoYSearchChangePct: -0.1},
+	{ID: "insaat-tadilat", Name: "İnşaat, Tadilat ve İç Mimarlık", AvgCPCTRY: 18.19, MedianCPCTRY: 43.98, TopOfPageBidLowTRY: 4.8, TopOfPageBidHighTRY: 26.26, MonthlySearches: 208480, YoYSearchChangePct: -21.9},
+	{ID: "e-ticaret", Name: "E-ticaret ve Perakende", AvgCPCTRY: 12.91, MedianCPCTRY: 10.11, TopOfPageBidLowTRY: 3.72, TopOfPageBidHighTRY: 14.74, MonthlySearches: 339200, YoYSearchChangePct: -12.2},
+	{ID: "emlak", Name: "Emlak ve Konut Projeleri", AvgCPCTRY: 6.94, MedianCPCTRY: 13.3, TopOfPageBidLowTRY: 1.47, TopOfPageBidHighTRY: 11.17, MonthlySearches: 180390, YoYSearchChangePct: -14.4},
 }
 
-// ListBenchmarks returns a slice of all 20 Turkish industry vertical benchmarks.
+// ListBenchmarks returns a copy of all sector benchmarks.
 func ListBenchmarks() []SectorBenchmark {
 	out := make([]SectorBenchmark, len(benchmarks))
 	copy(out, benchmarks)
@@ -251,7 +78,7 @@ func BenchmarkIDs() []string {
 	return ids
 }
 
-// GetBenchmark returns the benchmark profile for the requested sector ID.
+// GetBenchmark returns the benchmark for the requested sector ID.
 // Case-insensitive and trims whitespace.
 func GetBenchmark(sectorID string) (SectorBenchmark, error) {
 	norm := strings.ToLower(strings.TrimSpace(sectorID))
@@ -263,64 +90,49 @@ func GetBenchmark(sectorID string) (SectorBenchmark, error) {
 	return SectorBenchmark{}, fmt.Errorf("%w: %q (available: %v)", ErrSectorNotFound, sectorID, BenchmarkIDs())
 }
 
-// ComparisonResult encapsulates performance evaluation against sectoral averages.
+// ComparisonResult compares an advertiser's actual CPC with the sector basket.
 type ComparisonResult struct {
-	SectorID            string  `json:"sector_id"`
-	SectorName          string  `json:"sector_name"`
-	ActualCPC           float64 `json:"actual_cpc"`
-	BenchmarkCPC        float64 `json:"benchmark_cpc"`
-	CPCDifferencePct    float64 `json:"cpc_diff_pct"`
-	ActualROAS          float64 `json:"actual_roas"`
-	BenchmarkROAS       float64 `json:"benchmark_roas"`
-	ROASDifferencePct   float64 `json:"roas_diff_pct"`
-	PerformanceRating   string  `json:"performance_rating"`
-	OptimizationAdvice  string  `json:"optimization_advice"`
-	ConsultationURL     string  `json:"consultation_url"`
+	SectorID          string  `json:"sector_id"`
+	SectorName        string  `json:"sector_name"`
+	Period            string  `json:"period"`
+	ActualCPC         float64 `json:"actual_cpc"`
+	MedianCPC         float64 `json:"median_cpc"`
+	AvgCPC            float64 `json:"avg_cpc"`
+	DiffFromMedianPct float64 `json:"diff_from_median_pct"`
+	TopOfPageBidLow   float64 `json:"top_of_page_bid_low"`
+	TopOfPageBidHigh  float64 `json:"top_of_page_bid_high"`
+	Position          string  `json:"position"`
+	Source            string  `json:"source"`
 }
 
-// CompareWithBenchmark evaluates an advertiser's actual CPC and ROAS against industry averages.
-func CompareWithBenchmark(sectorID string, actualCPC, actualROAS float64) (*ComparisonResult, error) {
-	if actualCPC <= 0 || actualROAS <= 0 {
-		return nil, fmt.Errorf("%w: actualCPC and actualROAS must be positive", ErrZeroOrNegative)
+// CompareWithBenchmark places an actual CPC against the sector's Keyword Planner
+// top-of-page bid range. Position is BELOW_RANGE, IN_RANGE or ABOVE_RANGE.
+func CompareWithBenchmark(sectorID string, actualCPC float64) (*ComparisonResult, error) {
+	if actualCPC <= 0 {
+		return nil, fmt.Errorf("%w: actualCPC must be positive", ErrZeroOrNegative)
 	}
-
 	bm, err := GetBenchmark(sectorID)
 	if err != nil {
 		return nil, err
 	}
-
-	cpcDiff := ((actualCPC - bm.GoogleAdsAvgCPCTRY) / bm.GoogleAdsAvgCPCTRY) * 100.0
-	roasDiff := ((actualROAS - bm.TargetROAS) / bm.TargetROAS) * 100.0
-
-	var rating string
-	var advice string
-
+	pos := "IN_RANGE"
 	switch {
-	case roasDiff >= 15.0 && cpcDiff <= 0.0:
-		rating = "EXCELLENT"
-		advice = "Performance is substantially outperforming industry averages. Scale budget while monitoring marginal ROAS efficiency."
-	case roasDiff >= 0.0:
-		rating = "HEALTHY"
-		advice = "ROAS exceeds industry benchmark. Consider auditing Quality Scores and negative keywords to lower CPC further."
-	case roasDiff >= -20.0:
-		rating = "MODERATE"
-		advice = "Performance is slightly trailing sector benchmarks. Optimize landing page conversion rate and test Ad Rank bidding."
-	default:
-		rating = "CRITICAL_ATTENTION_NEEDED"
-		advice = "Substantially trailing sector benchmark. Review Quality Score multipliers, search query terms, and Conversion Tracking hygiene."
+	case actualCPC < bm.TopOfPageBidLowTRY:
+		pos = "BELOW_RANGE"
+	case actualCPC > bm.TopOfPageBidHighTRY:
+		pos = "ABOVE_RANGE"
 	}
-
 	return &ComparisonResult{
-		SectorID:           bm.ID,
-		SectorName:         bm.Name,
-		ActualCPC:          roundTo(actualCPC, 2),
-		BenchmarkCPC:       roundTo(bm.GoogleAdsAvgCPCTRY, 2),
-		CPCDifferencePct:   roundTo(cpcDiff, 1),
-		ActualROAS:         roundTo(actualROAS, 2),
-		BenchmarkROAS:      roundTo(bm.TargetROAS, 2),
-		ROASDifferencePct:  roundTo(roasDiff, 1),
-		PerformanceRating:  rating,
-		OptimizationAdvice: advice,
-		ConsultationURL:    bm.ServiceURL,
+		SectorID:          bm.ID,
+		SectorName:        bm.Name,
+		Period:            BenchmarkPeriod,
+		ActualCPC:         roundTo(actualCPC, 2),
+		MedianCPC:         bm.MedianCPCTRY,
+		AvgCPC:            bm.AvgCPCTRY,
+		DiffFromMedianPct: roundTo((actualCPC-bm.MedianCPCTRY)/bm.MedianCPCTRY*100.0, 1),
+		TopOfPageBidLow:   bm.TopOfPageBidLowTRY,
+		TopOfPageBidHigh:  bm.TopOfPageBidHighTRY,
+		Position:          pos,
+		Source:            BenchmarkSource,
 	}, nil
 }

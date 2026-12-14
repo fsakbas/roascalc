@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub Release](https://img.shields.io/github/v/release/fsakbas/roascalc)](https://github.com/fsakbas/roascalc/releases)
 
-High-performance Go library for Break-Even ROAS, Target CPA, POAS (Profit On Ad Spend), Google Ads Quality Score auction modeling, URL tracking hygiene (scrubbing PII while preserving `gclid`, `gbraid`, `wbraid`, `fbclid`), and verified 2026 Turkish industry vertical benchmarks.
+High-performance Go library for Break-Even ROAS, Target CPA, POAS (Profit On Ad Spend), Google Ads Quality Score auction modeling, URL tracking hygiene (scrubbing PII while preserving `gclid`, `gbraid`, `wbraid`, `fbclid`), and Turkish Google Ads CPC benchmarks by sector (Türkiye Google Ads TBM Endeksi, 2026-12).
 
 Engineered by **[212 Medya — Performans Pazarlama Ajansı](https://212medya.com.tr/)** for performance marketers, media buyers, data analysts, and automated PPC bidding pipelines.
 
@@ -15,8 +15,8 @@ For interactive browser-based simulations, visit the web tool: **[Reklam Bütçe
 ## Key Features
 
 - **Mathematical Marketing Formulations:** Exact formulas for Break-Even ROAS, Target CPA, POAS, CPC, CTR, and Conversion Rate.
-- **Google Ads Auction Modeling:** Simulate Ad Rank auctions, second-price winning CPC calculations, and Quality Score (1–10) discount/penalty curves (-50% up to +400%).
-- **20 Verified Turkish Sector Benchmarks:** Authentic 2026 empirical data covering Google Ads CPC, Meta Ads CPL, conversion rates, and target ROAS across sectors (Sağlık Turizmi, B2B İhracat, Hukuk, E-Ticaret, SaaS, vb.).
+- **Google Ads Auction Modeling:** Simulate Ad Rank auctions, second-price winning CPC calculations, and an illustrative Quality Score (1–10) discount/penalty curve. Google does not publish these multipliers; treat them as a teaching model, not measured data.
+- **Turkish Google Ads CPC Benchmarks:** 20 sectors from the monthly [Türkiye Google Ads TBM Endeksi](https://212medya.com.tr/google-ads-tbm-endeksi/) (Google Ads Keyword Planner, Turkey, Turkish; fixed 8-keyword basket per sector). CPC only; no ROAS or CPL estimates.
 - **Attribution & URL Tracking Hygiene:** Sanitizes marketing URLs by stripping sensitive parameters and PII (emails, telephone numbers, TCKN, credit cards) while strictly preserving critical advertising identifiers (`gclid`, `gbraid`, `wbraid`, `gad_source`, `fbclid`, `msclkid`, `ttclid`).
 - **Zero External Dependencies:** Built entirely with standard Go libraries for maximum speed, security, and minimal binary footprint.
 
@@ -63,7 +63,7 @@ func main() {
 
 ### 2. Google Ads Quality Score & Auction Dynamics
 
-In Google Ads Ad Rank auctions, ad quality directly determines the price paid per click. As analyzed by certified **[Google Ads Uzmanı](https://212medya.com.tr/hizmetler/google-reklam-ajansi/)** and **[Google Reklam Ajansı](https://212medya.com.tr/hizmetler/google-reklam-ajansi/)** consultants, improving your Quality Score from 5 to 10 cuts your effective CPC in half (-50%), whereas a Quality Score of 1 imposes a +400% penalty.
+In Google Ads auctions, ad quality affects the price paid per click. Google does not publish a Quality Score to CPC table; the multipliers in this package are an illustrative model of that relationship, not measured values.
 
 ```go
 package main
@@ -94,9 +94,9 @@ func main() {
 }
 ```
 
-### 3. Comparing Performance to Turkish Industry Benchmarks
+### 3. Comparing Your CPC with Turkish Sector Benchmarks
 
-`roascalc` includes 20 verified 2026 industry verticals for the Turkish market:
+`roascalc` embeds 20 sectors from the Türkiye Google Ads TBM Endeksi (2026-12). The comparison places your actual CPC against the sector's Keyword Planner top-of-page bid range.
 
 ```go
 package main
@@ -107,17 +107,12 @@ import (
 )
 
 func main() {
-	// Compare your B2B Machinery Export campaign with market benchmarks
-	comparison, err := roascalc.CompareWithBenchmark("b2b-makine-sanayi-ihracat", 75.0, 12.0)
+	r, err := roascalc.CompareWithBenchmark("dis-klinigi", 55.0)
 	if err != nil {
 		panic(err)
 	}
-
-	fmt.Printf("Sector: %s\n", comparison.SectorName)
-	fmt.Printf("Actual CPC: %.2f TRY vs Benchmark: %.2f TRY (Diff: %.1f%%)\n",
-		comparison.ActualCPC, comparison.BenchmarkCPC, comparison.CPCDifferencePct)
-	fmt.Printf("Performance Rating: %s\n", comparison.PerformanceRating)
-	fmt.Printf("Strategic Advice: %s\n", comparison.OptimizationAdvice)
+	fmt.Printf("%s: your CPC %.2f TRY, sector median %.2f TRY (%+.1f%%), top-of-page range %.2f–%.2f TRY → %s\n",
+		r.SectorName, r.ActualCPC, r.MedianCPC, r.DiffFromMedianPct, r.TopOfPageBidLow, r.TopOfPageBidHigh, r.Position)
 }
 ```
 
@@ -151,30 +146,32 @@ func main() {
 
 ---
 
-## 2026 Turkish Sector Benchmark Index
+## Turkish Google Ads CPC Benchmarks (2026-12)
 
-| Sector ID | Industry Vertical | Avg CPC (Google Ads) | Avg CPL (Meta Ads) | Avg CVR | Target ROAS |
-|---|---|---|---|---|---|
-| `saglik-turizmi-sac-estetik` | Sağlık Turizmi (Saç Ekimi & Estetik) | 185.00 TRY | 640.00 TRY | 6.2% | 7.5x |
-| `saglik-turizmi-dis-implant` | Diş Polikliniği & İmplant Turizmi | 165.00 TRY | 580.00 TRY | 6.8% | 8.0x |
-| `e-ticaret-moda-tekstil` | E-Ticaret Moda & Giyim | 16.50 TRY | 135.00 TRY | 3.6% | 7.2x |
-| `e-ticaret-elektronik-aksesuar` | E-Ticaret Elektronik & Aksesuar | 22.00 TRY | 160.00 TRY | 3.1% | 6.4x |
-| `e-ticaret-ev-mobilya` | E-Ticaret Mobilya & Dekorasyon | 26.50 TRY | 180.00 TRY | 2.8% | 6.0x |
-| `b2b-makine-sanayi-ihracat` | B2B Makine İmalatı & Sanayi İhracatı | 98.00 TRY | 520.00 TRY | 4.6% | 9.5x |
-| `b2b-savunma-havacilik` | Savunma Sanayii & Hassas İmalat | 115.00 TRY | 610.00 TRY | 4.2% | 10.0x |
-| `b2b-kimya-plastik-ambalaj` | Kimya & Plastik Hammadde Sanayi | 85.00 TRY | 440.00 TRY | 5.1% | 8.8x |
-| `doktor-ozel-muayenehane` | Doktor Muayenehanesi (Özel Branş) | 68.00 TRY | 280.00 TRY | 8.5% | 6.5x |
-| `dis-poliklinigi-yurtici` | Ağız ve Diş Sağlığı Polikliniği | 58.00 TRY | 240.00 TRY | 9.0% | 7.0x |
-| `ozel-hastane-cerrahi-tip` | Özel Hastane & Cerrahi Tıp Merkezi | 78.00 TRY | 340.00 TRY | 8.0% | 6.8x |
-| `hukuk-avukat-ceza-ticaret` | Avukat & Hukuk Bürosu | 74.00 TRY | 320.00 TRY | 7.4% | 6.0x |
-| `mali-musavirlik-kurumsal-danismanlik` | Mali Müşavirlik & Denetim | 62.00 TRY | 290.00 TRY | 7.0% | 6.5x |
-| `emlak-konut-projesi-insaat` | Gayrimenkul Projeleri & Konut | 58.00 TRY | 330.00 TRY | 5.2% | 8.6x |
-| `emlak-ofisi-ticari-gayrimenkul` | Emlak Ofisi & Ticari Gayrimenkul | 48.00 TRY | 270.00 TRY | 5.8% | 7.8x |
-| `oto-servis-periyodik-bakim` | Oto Servis & Periyodik Bakım | 38.00 TRY | 190.00 TRY | 11.2% | 7.2x |
-| `oto-ekspertiz-ppf-kaplama` | Oto Ekspertiz & PPF Kaplama | 44.00 TRY | 210.00 TRY | 10.8% | 7.5x |
-| `psikolog-diyetisyen-terapi` | Psikolog & Diyetisyen Kliniği | 46.00 TRY | 215.00 TRY | 9.1% | 5.8x |
-| `guzellik-merkezi-lazer-kuafor` | Güzellik Merkezi & Lazer Epilasyon | 32.00 TRY | 160.00 TRY | 10.4% | 6.2x |
-| `saas-b2b-yazilim-mobil-app` | SaaS, Bulut Yazılım & Mobil App | 82.00 TRY | 270.00 TRY | 5.9% | 6.9x |
+Source: [Türkiye Google Ads TBM Endeksi](https://212medya.com.tr/google-ads-tbm-endeksi/) by 212 Medya, CC BY 4.0. Google Ads Keyword Planner historical metrics, Turkey, Turkish, Google Search; 8 fixed commercial keywords per sector. Average CPC is search-volume weighted. TRY, excluding VAT. Keyword Planner values are estimates.
+
+| Sector ID | Sector | Avg CPC | Median CPC | Top-of-page bid | Monthly searches | YoY searches |
+|---|---|---|---|---|---|---|
+| `egitim-kurs` | Eğitim ve Kurslar | 344.32 | 84.40 | 49.06 – 488.46 | 65,660 | +18.6% |
+| `dijital-ajans` | Dijital Pazarlama Hizmetleri | 256.75 | 327.84 | 72.13 – 952.25 | 46,380 | -19% |
+| `nakliyat` | Nakliyat ve Lojistik | 218.64 | 175.15 | 61.44 – 262.62 | 167,920 | +4% |
+| `yazilim-b2b` | B2B Yazılım ve SaaS | 156.81 | 268.36 | 27.80 – 218.45 | 87,330 | -20.1% |
+| `temizlik-ev-hizmetleri` | Temizlik ve Ev Hizmetleri | 104.61 | 106.91 | 30.63 – 118.90 | 268,500 | +2.3% |
+| `estetik-sac-ekimi` | Estetik, Saç Ekimi ve Medikal Güzellik | 83.85 | 77.62 | 18.63 – 104.65 | 143,600 | -10.7% |
+| `isg-belgelendirme` | İSG (OSGB) ve Belgelendirme | 70.00 | 85.35 | 19.07 – 83.57 | 35,680 | -19.8% |
+| `oto-servis` | Oto Servis ve Bakım | 68.22 | 36.76 | 30.56 – 129.43 | 116,480 | +11.5% |
+| `psikolog-diyetisyen` | Psikolog ve Diyetisyen | 66.24 | 66.79 | 19.31 – 78.59 | 124,900 | -12.6% |
+| `sigorta-finans` | Sigorta ve Finans | 61.12 | 74.81 | 19.41 – 57.31 | 646,100 | -25.3% |
+| `dis-klinigi` | Diş Klinikleri | 43.33 | 41.66 | 15.76 – 90.43 | 177,800 | +0.6% |
+| `yangin-guvenlik` | Yangın ve Güvenlik Ekipmanları | 39.40 | 50.47 | 10.03 – 80.25 | 87,800 | -21.4% |
+| `organizasyon` | Düğün ve Organizasyon | 28.25 | 27.88 | 9.76 – 44.65 | 114,800 | -10% |
+| `turizm-otel` | Turizm ve Konaklama | 24.37 | 21.51 | 8.39 – 28.93 | 809,200 | +1% |
+| `spor-salonu` | Spor Salonu ve Pilates | 22.95 | 23.11 | 13.08 – 57.45 | 440,800 | +5.3% |
+| `kuafor-guzellik` | Kuaför ve Güzellik Salonları | 21.92 | 24.20 | 11.06 – 47.13 | 436,600 | +6.5% |
+| `veteriner-pet` | Veteriner ve Evcil Hayvan | 19.20 | 22.88 | 7.46 – 26.90 | 523,700 | -0.1% |
+| `insaat-tadilat` | İnşaat, Tadilat ve İç Mimarlık | 18.19 | 43.98 | 4.80 – 26.26 | 208,480 | -21.9% |
+| `e-ticaret` | E-ticaret ve Perakende | 12.91 | 10.11 | 3.72 – 14.74 | 339,200 | -12.2% |
+| `emlak` | Emlak ve Konut Projeleri | 6.94 | 13.30 | 1.47 – 11.17 | 180,390 | -14.4% |
 
 ---
 
